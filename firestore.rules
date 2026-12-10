@@ -1,0 +1,140 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened Global Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidStudentProfile(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 40 &&
+             data.studentCode is string && data.studentCode.size() >= 4 && data.studentCode.size() <= 20 && data.studentCode.matches('^[A-Z0-9\\-]+$') &&
+             data.learningTrack is string && data.learningTrack.size() >= 1 && data.learningTrack.size() <= 30 &&
+             data.xp is int && data.xp >= 0 && data.xp <= 10000000 &&
+             data.epCoins is int && data.epCoins >= 0 && data.epCoins <= 10000000 &&
+             data.questsCompleted is int && data.questsCompleted >= 0 && data.questsCompleted <= 100000 &&
+             data.avatarSkin is string && data.avatarSkin.size() >= 1 && data.avatarSkin.size() <= 30 &&
+             data.avatarHair is string && data.avatarHair.size() >= 1 && data.avatarHair.size() <= 30 &&
+             data.avatarOutfit is string && data.avatarOutfit.size() >= 1 && data.avatarOutfit.size() <= 30 &&
+             data.avatarAccessory is string && data.avatarAccessory.size() >= 1 && data.avatarAccessory.size() <= 30 &&
+             data.avatarAccent is string && data.avatarAccent.size() >= 1 && data.avatarAccent.size() <= 30 &&
+             data.avatarExpression is string && data.avatarExpression.size() >= 1 && data.avatarExpression.size() <= 20 &&
+             data.ownedItems is list && data.ownedItems.size() >= 1 && data.ownedItems.size() <= 50 && data.ownedItems[0] is string &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidQuestLog(data, userId) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.userId == userId &&
+             data.zoneId in ['logic_blocks', 'word_craft', 'science_quest', 'code_grid'] &&
+             data.zoneTitle is string && data.zoneTitle.size() >= 1 && data.zoneTitle.size() <= 60 &&
+             data.score is int && data.score >= 0 && data.score <= 100 &&
+             data.xpEarned is int && data.xpEarned >= 0 && data.xpEarned <= 500 &&
+             data.coinsEarned is int && data.coinsEarned >= 0 && data.coinsEarned <= 500 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'studentCode', 'learningTrack',
+                         'xp', 'epCoins', 'questsCompleted',
+                         'avatarSkin', 'avatarHair', 'avatarOutfit',
+                         'avatarAccessory', 'avatarAccent', 'avatarExpression',
+                         'ownedItems', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'studentCode', 'learningTrack',
+                         'xp', 'epCoins', 'questsCompleted',
+                         'avatarSkin', 'avatarHair', 'avatarOutfit',
+                         'avatarAccessory', 'avatarAccent', 'avatarExpression',
+                         'ownedItems', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt <= request.time &&
+                       isValidStudentProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidStudentProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().studentCode == existing().studentCode &&
+                       incoming().createdAt == existing().createdAt && (
+                         // Action: Update Student ID Display Name or Learning Track
+                         incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'learningTrack', 'updatedAt']) ||
+                         // Action: Customize 3D Blocky Avatar
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'avatarSkin', 'avatarHair', 'avatarOutfit',
+                           'avatarAccessory', 'avatarAccent', 'avatarExpression', 'updatedAt'
+                         ]) ||
+                         // Action: Record Quest Reward (bounded positive increments)
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['xp', 'epCoins', 'questsCompleted', 'updatedAt']) &&
+                           incoming().xp >= existing().xp &&
+                           incoming().xp <= existing().xp + 500 &&
+                           incoming().epCoins >= existing().epCoins &&
+                           incoming().epCoins <= existing().epCoins + 500 &&
+                           incoming().questsCompleted >= existing().questsCompleted &&
+                           incoming().questsCompleted <= existing().questsCompleted + 1
+                         ) ||
+                         // Action: Purchase Boutique Item with EP Coins
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['epCoins', 'ownedItems', 'updatedAt']) &&
+                           incoming().epCoins <= existing().epCoins &&
+                           incoming().ownedItems.size() >= existing().ownedItems.size()
+                         )
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /quest_logs/{logId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(logId);
+        allow list: if isOwner(userId) && isValidId(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(logId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'zoneId', 'zoneTitle', 'score', 'xpEarned', 'coinsEarned', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'zoneId', 'zoneTitle', 'score', 'xpEarned', 'coinsEarned', 'createdAt'
+                         ]) &&
+                         isValidQuestLog(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(logId);
+      }
+    }
+  }
+}

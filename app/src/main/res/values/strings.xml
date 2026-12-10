@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">Educational Place</string>
+    <string name="auth_headline">Step into your pastel learning world</string>
+    <string name="auth_subtitle">Design your 3D blocky avatar, complete interactive quests, and level up your Student ID with XP and EP Coins.</string>
+    <string name="auth_pill_avatar">3D Avatar</string>
+    <string name="auth_pill_id">Student ID</string>
+    <string name="auth_pill_coins">EP Coins</string>
+    <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="signing_in_label">Signing in...</string>
+    <string name="auth_cloud_sync_hint">Cloud-synced Student ID &amp; XP progress</string>
+    <string name="auth_hero_description">Pastel 3D voxel study desk illustration</string>
+    <string name="world_banner_description">Pastel floating blocky educational campus</string>
+</resources>

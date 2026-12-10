@@ -1,0 +1,8 @@
+{
+  "name": "Remix Educational Place",
+  "description": "Pastel gaming educational world with interactive 3D blocky avatar studio, Student ID, XP, and EP Coins.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

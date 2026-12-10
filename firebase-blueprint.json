@@ -1,0 +1,151 @@
+{
+  "entities": {
+    "StudentProfile": {
+      "title": "StudentProfile",
+      "description": "Authenticated student profile storing Student ID, progression (XP, EP Coins, questsCompleted), 3D blocky avatar customization, and unlocked boutique items.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the student owner."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Student display name shown on Student ID card."
+        },
+        "studentCode": {
+          "type": "string",
+          "description": "Unique formatted Student ID badge code (e.g., EP-48291A)."
+        },
+        "learningTrack": {
+          "type": "string",
+          "description": "Selected educational track or major."
+        },
+        "xp": {
+          "type": "integer",
+          "description": "Total accumulated experience points."
+        },
+        "epCoins": {
+          "type": "integer",
+          "description": "Spendable EP Coins balance."
+        },
+        "questsCompleted": {
+          "type": "integer",
+          "description": "Total completed learning quests."
+        },
+        "avatarSkin": {
+          "type": "string",
+          "description": "Selected 3D blocky avatar skin tone ID."
+        },
+        "avatarHair": {
+          "type": "string",
+          "description": "Selected 3D blocky avatar headgear/hair ID."
+        },
+        "avatarOutfit": {
+          "type": "string",
+          "description": "Selected 3D blocky avatar outfit ID."
+        },
+        "avatarAccessory": {
+          "type": "string",
+          "description": "Selected 3D blocky avatar accessory ID."
+        },
+        "avatarAccent": {
+          "type": "string",
+          "description": "Selected 3D blocky avatar pastel accent color ID."
+        },
+        "avatarExpression": {
+          "type": "string",
+          "description": "Selected facial expression ID."
+        },
+        "ownedItems": {
+          "type": "array",
+          "description": "Bounded list of unlocked avatar item IDs (max 50)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of profile creation (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last profile update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "studentCode",
+        "learningTrack",
+        "xp",
+        "epCoins",
+        "questsCompleted",
+        "avatarSkin",
+        "avatarHair",
+        "avatarOutfit",
+        "avatarAccessory",
+        "avatarAccent",
+        "avatarExpression",
+        "ownedItems",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "QuestLog": {
+      "title": "QuestLog",
+      "description": "Immutable record of a completed educational mini-quest and earned XP/EP Coins.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the student owner."
+        },
+        "zoneId": {
+          "type": "string",
+          "enum": ["logic_blocks", "word_craft", "science_quest", "code_grid"],
+          "description": "Learning zone identifier."
+        },
+        "zoneTitle": {
+          "type": "string",
+          "description": "Display title of the learning zone."
+        },
+        "score": {
+          "type": "integer",
+          "description": "Percentage score (0-100) achieved in the quest."
+        },
+        "xpEarned": {
+          "type": "integer",
+          "description": "XP awarded for completing the quest."
+        },
+        "coinsEarned": {
+          "type": "integer",
+          "description": "EP Coins awarded for completing the quest."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of quest completion (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "zoneId",
+        "zoneTitle",
+        "score",
+        "xpEarned",
+        "coinsEarned",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/StudentProfile" },
+      "description": "Per-user student profile, Student ID, XP, EP Coins, and 3D blocky avatar configuration."
+    },
+    "/users/{userId}/quest_logs/{logId}": {
+      "schema": { "$ref": "#/entities/QuestLog" },
+      "description": "Per-user immutable quest completion log history."
+    }
+  }
+}
